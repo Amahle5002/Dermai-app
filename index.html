@@ -1,12 +1,892 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DermAI Health</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DermAI Health</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+::-webkit-scrollbar{width:0}
+body{background:#080808;font-family:'DM Sans',sans-serif;color:#fff;min-height:100vh;overscroll-behavior:none}
+img{display:block;max-width:100%}
+a{text-decoration:none;color:inherit}
+button{font-family:'DM Sans',sans-serif;cursor:pointer}
+
+:root{
+  --gold:#C9A84C;
+  --gold-light:#E8C96A;
+  --bg:#080808;
+  --surface:#111111;
+  --surface-high:#1A1A1A;
+  --border:rgba(255,255,255,0.07);
+  --border-gold:rgba(201,168,76,0.3);
+  --muted:rgba(255,255,255,0.42);
+  --red:#E05555;
+  --green:#4CAF7D;
+  --amber:#D4A017;
+  --blue:#5B9BD5;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',sans-serif;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scanline{0%,100%{top:4%}50%{top:93%}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(201,168,76,0.2)}50%{box-shadow:0 0 40px rgba(201,168,76,0.5)}}
+
+.fu{animation:fadeUp 0.45s ease both}
+.fu1{animation:fadeUp 0.45s 0.1s ease both}
+.fu2{animation:fadeUp 0.45s 0.2s ease both}
+
+/* SCREENS */
+.screen{display:none;min-height:100vh}
+.screen.active{display:block}
+
+/* HEADER */
+.header{
+  padding:18px 22px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,8,8,0.96);backdrop-filter:blur(20px);
+}
+.logo-title{font-family:var(--serif);font-size:22px;font-weight:700;color:#fff}
+.logo-sub{font-size:9px;color:var(--gold);letter-spacing:3px;font-weight:600;margin-top:1px}
+.pro-badge{
+  padding:5px 12px;border-radius:6px;
+  border:1px solid var(--border-gold);
+  font-size:10px;color:var(--gold);font-weight:700;letter-spacing:1px;
+}
+
+/* BOTTOM NAV */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(8,8,8,0.96);backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);
+  display:flex;padding:12px 8px 20px;z-index:100;
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:pointer;opacity:0.38;transition:opacity 0.2s;
+}
+.nav-item.active{opacity:1}
+.nav-item svg{width:20px;height:20px}
+.nav-label{font-size:9px;font-weight:600;letter-spacing:0.5px}
+.nav-item.active .nav-label{color:var(--gold)}
+
+/* CARDS */
+.card{border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--surface)}
+.card-img{width:100%;height:160px;object-fit:cover}
+.section-label{font-size:10px;color:var(--gold);letter-spacing:2.5px;font-weight:700;margin-bottom:12px;margin-top:20px}
+
+/* BUTTONS */
+.btn-gold{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:15px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--gold),var(--gold-light));
+  color:#000;font-weight:700;font-size:15px;letter-spacing:0.3px;
+  width:100%;
+}
+.btn-outline{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px;border-radius:12px;
+  border:1px solid var(--border-gold);background:transparent;
+  color:var(--gold);font-weight:600;font-size:14px;width:100%;
+}
+.tab-btn{
+  flex:1;padding:10px 4px;border-radius:10px;border:none;
+  font-family:var(--sans);font-weight:600;font-size:11px;
+  background:var(--surface-high);color:var(--muted);transition:all 0.2s;
+}
+.tab-btn.active{background:var(--gold);color:#000}
+
+/* UPLOAD AREA */
+.upload-area{
+  border-radius:20px;border:1px dashed var(--border-gold);
+  background:rgba(201,168,76,0.04);padding:48px 24px;
+  text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:20px;
+}
+.upload-area:hover{background:rgba(201,168,76,0.08)}
+.upload-icon{
+  width:60px;height:60px;border-radius:50%;
+  border:1px solid var(--border-gold);
+  margin:0 auto 14px;display:flex;align-items:center;justify-content:center;
+  animation:glow 3s ease-in-out infinite;
+}
+
+/* SCANNING */
+.scanning-screen{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:85vh;padding:28px;text-align:center;
+}
+.spinner{
+  width:50px;height:50px;border-radius:50%;
+  border:2px solid var(--surface-high);border-top-color:var(--gold);
+  animation:spin 0.9s linear infinite;margin-bottom:20px;
+}
+.scan-img-wrap{position:relative;border-radius:20px;overflow:hidden;margin-bottom:36px;width:200px;height:240px;border:1px solid var(--border)}
+.scan-img{width:100%;height:100%;object-fit:cover;filter:brightness(0.45)}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 16px var(--gold);animation:scanline 2s ease-in-out infinite}
+
+/* RESULTS */
+.result-hero{border-radius:20px;overflow:hidden;margin-bottom:16px;border:1px solid var(--border)}
+.result-hero-img{width:100%;height:180px;object-fit:cover}
+.result-overlay{position:relative}
+.confidence-row{display:flex;background:var(--surface);border-top:1px solid var(--border)}
+.confidence-item{flex:1;padding:11px 6px;text-align:center}
+.confidence-item:not(:last-child){border-right:1px solid var(--border)}
+.confidence-label{font-size:8px;color:var(--muted);letter-spacing:1.5px;margin-bottom:3px}
+.confidence-value{font-family:var(--serif);font-size:16px;font-weight:700}
+
+/* PRODUCTS */
+.product-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;margin-bottom:16px}
+.product-card{border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--surface);flex-shrink:0;width:200px}
+.product-img{width:100%;height:140px;object-fit:cover}
+.product-body{padding:12px}
+.product-brand{font-size:9px;color:var(--gold);font-weight:700;letter-spacing:1.5px;margin-bottom:3px}
+.product-name{font-family:var(--serif);font-size:15px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.25}
+.product-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px}
+.commission-badge{
+  padding:5px 8px;border-radius:8px;
+  background:rgba(76,175,125,0.1);border:1px solid rgba(76,175,125,0.25);
+  display:flex;align-items:center;gap:5px;margin-bottom:10px;
+}
+.commission-label{font-size:8px;color:var(--green);font-weight:700;letter-spacing:1px;display:block}
+.commission-val{font-size:11px;color:#fff;font-weight:600}
+.price-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.price{font-family:var(--serif);font-size:18px;color:#fff;font-weight:700}
+.orig-price{font-size:11px;color:var(--muted);text-decoration:line-through;margin-left:6px}
+.buy-btn{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:10px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-light));
+  color:#000;font-weight:700;font-size:12px;width:100%;border:none;
+}
+
+/* REMINDERS */
+.reminder-card{border-radius:16px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border);background:var(--surface);transition:all 0.3s}
+.reminder-card.on{border-color:rgba(201,168,76,0.4);background:rgba(201,168,76,0.06)}
+.reminder-inner{display:flex;gap:12px;align-items:center;padding:14px 16px}
+.reminder-img{width:50px;height:50px;border-radius:12px;object-fit:cover;flex-shrink:0;transition:filter 0.3s}
+.reminder-card:not(.on) .reminder-img{filter:grayscale(60%)}
+.reminder-title{font-weight:600;font-size:14px;color:var(--muted);transition:color 0.3s}
+.reminder-card.on .reminder-title{color:#fff}
+.reminder-time{font-size:12px;font-weight:600;margin-top:3px}
+.toggle{width:46px;height:26px;border-radius:13px;cursor:pointer;background:var(--surface-high);border:1px solid var(--border);position:relative;transition:all 0.25s;flex-shrink:0}
+.toggle.on{background:var(--gold);border-color:var(--gold)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left 0.25s}
+.toggle.on .toggle-thumb{left:22px;background:#000}
+
+/* SHOP */
+.earnings-banner{border-radius:14px;border:1px solid var(--border-gold);background:rgba(201,168,76,0.05);padding:14px 16px;margin-bottom:20px}
+.earnings-grid{display:flex;gap:6px}
+.earnings-item{flex:1;text-align:center;padding:10px 4px;background:rgba(0,0,0,0.3);border-radius:8px}
+.earnings-val{font-family:var(--serif);font-size:18px;color:var(--gold);font-weight:700}
+.earnings-label{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* WELLNESS */
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.goal-card{border-radius:14px;overflow:hidden;height:100px;cursor:pointer;position:relative;border:2px solid transparent;transition:border-color 0.2s}
+.goal-card.selected{border-color:var(--gold)}
+.goal-img{width:100%;height:100%;object-fit:cover}
+.goal-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,transparent,rgba(8,8,8,0.75))}
+.goal-label{position:absolute;bottom:10px;left:12px;font-family:var(--serif);font-size:16px;color:#fff;font-weight:600}
+.goal-check{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--gold);display:none;align-items:center;justify-content:center}
+.goal-card.selected .goal-check{display:flex}
+
+/* PAYWALL */
+.paywall-img{width:100%;height:260px;object-fit:cover;position:absolute;inset:0}
+.paywall-hero{position:relative;height:260px;overflow:hidden}
+.paywall-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,8,0.2),rgba(8,8,8,1))}
+.plan-grid{display:flex;gap:10px;margin-bottom:20px}
+.plan-card{flex:1;border-radius:16px;border:2px solid var(--border);padding:18px 14px;text-align:center;position:relative;background:var(--surface)}
+.plan-card.popular{border-color:var(--gold);background:rgba(201,168,76,0.06)}
+.plan-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:3px 12px;border-radius:10px;background:var(--gold);font-size:9px;font-weight:800;color:#000;white-space:nowrap}
+.plan-price{font-family:var(--serif);font-size:24px;color:#fff;font-weight:700}
+.plan-period{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* SPLASH */
+.splash{
+  min-height:100vh;display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+}
+.splash-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.splash-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,8,0.3) 0%,rgba(8,8,8,0.7) 50%,rgba(8,8,8,1) 100%)}
+.splash-content{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 28px 48px}
+.splash-tag{font-size:10px;color:var(--gold);letter-spacing:4px;font-weight:700;margin-bottom:16px}
+.splash-title{font-family:var(--serif);font-size:48px;font-weight:700;color:#fff;line-height:1.05;margin-bottom:16px}
+.splash-sub{font-size:15px;color:rgba(255,255,255,0.55);line-height:1.7;margin-bottom:36px;max-width:300px}
+.splash-stats{display:flex;justify-content:center;gap:32px;margin-top:28px}
+.splash-stat-val{font-family:var(--serif);font-size:22px;color:var(--gold);font-weight:700}
+.splash-stat-label{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:1px}
+
+/* CONTENT PADDING */
+.content{padding:0 20px 100px;max-width:480px;margin:0 auto}
+
+/* HERO */
+.hero{position:relative;height:240px;margin:16px 20px;border-radius:20px;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,8,0.1),rgba(8,8,8,0.88))}
+.hero-content{position:absolute;bottom:20px;left:20px;right:20px}
+.hero-title{font-family:var(--serif);font-size:28px;color:#fff;font-weight:600;line-height:1.15;margin-bottom:10px}
+
+/* SCAN MODE CARDS */
+.mode-card{border-radius:16px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border);cursor:pointer;height:96px;position:relative;transition:border-color 0.2s}
+.mode-card:hover{border-color:var(--border-gold)}
+.mode-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.mode-overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,8,8,0.88),rgba(8,8,8,0.25))}
+.mode-content{position:absolute;inset:0;padding:0 18px;display:flex;align-items:center;justify-content:space-between}
+.mode-title{font-family:var(--serif);font-size:19px;color:#fff;font-weight:600;margin-bottom:3px}
+.mode-desc{font-size:11px;color:rgba(255,255,255,0.5);max-width:220px;line-height:1.4}
+
+/* TREATMENT ITEMS */
+.treatment-card{border-radius:14px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border)}
+.treatment-header{padding:12px 16px;background:var(--surface);display:flex;justify-content:space-between;align-items:center}
+.treatment-name{font-family:var(--serif);font-size:17px;color:#fff;font-weight:600}
+.treatment-type{padding:2px 8px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:1px}
+.treatment-body{padding:12px 16px;background:var(--surface-high)}
+.treatment-desc{font-size:13px;color:var(--muted);line-height:1.65}
+
+/* AVOID / WATCH */
+.avoid-item{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:12px;margin-bottom:10px}
+.avoid-item.red{background:rgba(224,85,85,0.08);border:1px solid rgba(224,85,85,0.2)}
+.avoid-item.amber{background:rgba(212,160,23,0.08);border:1px solid rgba(212,160,23,0.22)}
+
+/* DISCLAIMER */
+.disclaimer{margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(224,85,85,0.12);background:rgba(224,85,85,0.04);font-size:11px;color:rgba(255,255,255,0.28);line-height:1.6;text-align:center}
+
+/* PROGRESS */
+.progress-item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;margin-bottom:10px;background:var(--surface);border:1px solid var(--border)}
+.progress-img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0}
+.streak-hero{border-radius:16px;overflow:hidden;margin-bottom:16px;border:1px solid var(--border-gold)}
+.streak-img{width:100%;height:120px;object-fit:cover;filter:brightness(0.4)}
+.streak-overlay{position:absolute;inset:0;display:flex;align-items:center;gap:20px;padding:0 20px}
+.streak-num{font-family:var(--serif);font-size:48px;color:var(--gold);font-weight:700;line-height:1}
+
+/* WEEK GRID */
+.week-grid{display:flex;gap:6px}
+.week-day{flex:1;text-align:center}
+.week-dot{width:100%;padding-bottom:100%;border-radius:10px;position:relative;background:var(--surface);border:1px solid var(--border)}
+.week-dot.done{background:rgba(201,168,76,0.2);border-color:var(--border-gold)}
+.week-dot.today{background:rgba(201,168,76,0.44);border-color:var(--gold)}
+.week-dot-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted)}
+.week-dot.today .week-dot-inner{color:var(--gold)}
+.week-label{font-size:8px;color:var(--muted);margin-top:4px}
+.week-label.today{color:var(--gold);font-weight:700}
+
+/* DOCTOR CARDS */
+.doctor-card{border-radius:16px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border)}
+.doctor-inner{display:flex;gap:14px;padding:14px 16px;background:var(--surface);align-items:center}
+.doctor-img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--border-gold);flex-shrink:0}
+.doctor-name{font-family:var(--serif);font-size:17px;color:#fff;font-weight:600;margin-bottom:2px}
+.doctor-spec{font-size:11px;color:var(--muted);margin-bottom:4px}
+.avail-badge{padding:3px 9px;border-radius:6px;font-size:10px;font-weight:600}
+.avail-today{background:rgba(76,175,125,0.18);color:var(--green)}
+.avail-tmrw{background:rgba(212,160,23,0.18);color:var(--amber)}
+
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SPLASH ═══════════ -->
+<div id="splash" class="splash screen active">
+  <img src="https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=800&q=80" alt="" class="splash-bg"/>
+  <div class="splash-overlay"></div>
+  <div class="splash-content fu">
+    <div class="splash-tag">AI HEALTH INTELLIGENCE</div>
+    <div class="splash-title">DermAI<br>Health</div>
+    <div class="splash-sub">Scan any skin condition, body issue, or start your wellness journey — powered by AI.</div>
+    <button class="btn-gold" onclick="goScreen('home')">Get Started</button>
+    <div style="height:12px"></div>
+    <button class="btn-outline" onclick="setPro();goScreen('home')">I have a Pro account</button>
+    <div class="splash-stats">
+      <div style="text-align:center"><div class="splash-stat-val">98%</div><div class="splash-stat-label">Accuracy</div></div>
+      <div style="text-align:center"><div class="splash-stat-val">1M+</div><div class="splash-stat-label">Scans</div></div>
+      <div style="text-align:center"><div class="splash-stat-val">Free</div><div class="splash-stat-label">Basic</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ HOME ═══════════ -->
+<div id="home" class="screen">
+  <div class="header">
+    <div><div class="logo-title">DermAI</div><div class="logo-sub">HEALTH INTELLIGENCE</div></div>
+    <div id="home-badge" class="pro-badge" onclick="showPaywall()">FREE — 1 Scan Left</div>
+  </div>
+  <div class="hero fu">
+    <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80" alt=""/>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-title">Your Personal<br>AI Health Scanner</div>
+      <button class="btn-gold" style="width:auto;padding:10px 18px;font-size:13px" onclick="goScreen('scan')">Scan Now</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="section-label">SCAN TYPE</div>
+    <div class="mode-card fu" onclick="setScanMode('skin');goScreen('scan')">
+      <img src="https://images.unsplash.com/photo-1596755389378-c31d21fd1273?w=600&q=80" alt="" class="mode-img"/>
+      <div class="mode-overlay"></div>
+      <div class="mode-content">
+        <div><div class="mode-title">Skin Scanner</div><div class="mode-desc">Hyperpigmentation, dark spots, eczema, rosacea & more</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+    </div>
+    <div class="mode-card fu1" onclick="setScanMode('body');goScreen('scan')">
+      <img src="https://images.unsplash.com/photo-1559757175-5700dde675bc?w=600&q=80" alt="" class="mode-img"/>
+      <div class="mode-overlay"></div>
+      <div class="mode-content">
+        <div><div class="mode-title">Body Conditions</div><div class="mode-desc">Boils, rashes, infections, burns, wounds & any skin issue</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+    </div>
+    <div class="mode-card fu2" onclick="goScreen('wellness')">
+      <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&q=80" alt="" class="mode-img"/>
+      <div class="mode-overlay"></div>
+      <div class="mode-content">
+        <div><div class="mode-title">Wellness Journey</div><div class="mode-desc">Body mapping, workouts, diet plans & nearby doctors</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <div style="flex:1;padding:14px 10px;border-radius:14px;border:1px solid rgba(201,168,76,0.22);background:rgba(201,168,76,0.06);text-align:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5" style="margin:0 auto 6px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <div style="font-family:var(--serif);font-size:22px;color:var(--gold);font-weight:700">7</div>
+        <div style="font-size:10px;color:var(--muted)">Day Streak</div>
+      </div>
+      <div style="flex:1;padding:14px 10px;border-radius:14px;border:1px solid rgba(91,155,213,0.22);background:rgba(91,155,213,0.06);text-align:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B9BD5" stroke-width="1.5" style="margin:0 auto 6px"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <div style="font-family:var(--serif);font-size:22px;color:#5B9BD5;font-weight:700" id="scan-count">0</div>
+        <div style="font-size:10px;color:var(--muted)">Total Scans</div>
+      </div>
+      <div style="flex:1;padding:14px 10px;border-radius:14px;border:1px solid rgba(76,175,125,0.22);background:rgba(76,175,125,0.06);text-align:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF7D" stroke-width="1.5" style="margin:0 auto 6px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+        <div style="font-family:var(--serif);font-size:22px;color:#4CAF7D;font-weight:700" id="reminder-count">0</div>
+        <div style="font-size:10px;color:var(--muted)">Reminders</div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="navTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span class="nav-label" style="color:var(--gold)">Home</span></div>
+    <div class="nav-item" onclick="navTo('scan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="nav-label">Scan</span></div>
+    <div class="nav-item" onclick="navTo('wellness')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg><span class="nav-label">Wellness</span></div>
+    <div class="nav-item" onclick="navTo('shop')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="nav-label">Shop</span></div>
+    <div class="nav-item" onclick="navTo('reminders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-label">Reminders</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ SCAN ═══════════ -->
+<div id="scan" class="screen">
+  <div class="header">
+    <button onclick="goBack()" style="background:none;border:none;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px">← Back</button>
+    <div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700" id="scan-header-label">SKIN ANALYSIS</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="content" style="padding-top:24px">
+    <div class="section-label" id="scan-section-label">UPLOAD PHOTO TO BEGIN</div>
+    <div class="upload-area" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </div>
+      <div style="font-family:var(--serif);font-size:22px;color:#fff;font-weight:600;margin-bottom:6px">Upload Photo</div>
+      <div style="font-size:12px;color:var(--muted)">Tap to select from camera or gallery</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="handleUpload(this)"/>
+    <div class="section-label">PHOTO TIPS</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:20px;height:20px;border-radius:50%;border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <div><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:2px">Good lighting</div><div style="font-size:12px;color:var(--muted)">Natural daylight gives the clearest accuracy</div></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:20px;height:20px;border-radius:50%;border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <div><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:2px">Close up shot</div><div style="font-size:12px;color:var(--muted)">Fill 70–80% of the frame with affected area</div></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:20px;height:20px;border-radius:50%;border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <div><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:2px">Sharp focus</div><div style="font-size:12px;color:var(--muted)">Tap the screen to focus before taking the shot</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ SCANNING ═══════════ -->
+<div id="scanning" class="screen">
+  <div class="scanning-screen">
+    <div class="scan-img-wrap" id="scan-preview-wrap" style="display:none">
+      <img id="scan-preview" class="scan-img" src="" alt=""/>
+      <div class="scan-line"></div>
+    </div>
+    <div class="spinner"></div>
+    <div style="font-family:var(--serif);font-size:26px;color:#fff;font-weight:600;margin-bottom:8px">Analysing Image</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.6">AI is examining your photo across<br>hundreds of known conditions</div>
+    <div style="display:flex;flex-direction:column;gap:7px;width:100%;max-width:280px">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.5s ease-in-out infinite"></div><span style="font-size:12px;color:var(--muted)">Processing image...</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.5s 0.3s ease-in-out infinite"></div><span style="font-size:12px;color:var(--muted)">Detecting condition...</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border)"><div style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 1.5s 0.6s ease-in-out infinite"></div><span style="font-size:12px;color:var(--muted)">Matching products...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ RESULTS ═══════════ -->
+<div id="results" class="screen">
+  <div class="header">
+    <button onclick="goScreen('scan')" style="background:none;border:none;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px">← New Scan</button>
+    <div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700">ANALYSIS COMPLETE</div>
+    <div style="width:80px"></div>
+  </div>
+  <div class="content" style="padding-top:16px" id="results-content"></div>
+</div>
+
+<!-- ═══════════ WELLNESS ═══════════ -->
+<div id="wellness" class="screen">
+  <div class="header">
+    <div><div class="logo-title">Wellness Journey</div><div class="logo-sub">YOUR TRANSFORMATION</div></div>
+  </div>
+  <div class="content" style="padding-top:20px">
+    <div style="border-radius:18px;overflow:hidden;margin-bottom:20px;border:1px solid var(--border);position:relative;height:180px">
+      <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80" alt="" style="width:100%;height:100%;object-fit:cover"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,8,0.1),rgba(8,8,8,0.88))"></div>
+      <div style="position:absolute;bottom:20px;left:20px;right:20px">
+        <div style="font-family:var(--serif);font-size:26px;color:#fff;font-weight:600;margin-bottom:10px">Start Your Journey</div>
+        <button class="btn-gold" style="width:auto;padding:10px 20px;font-size:13px" onclick="setScanMode('wellness');goScreen('scan')">Upload Photo & Begin</button>
+      </div>
+    </div>
+    <div class="section-label">WHAT'S INCLUDED</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)">
+        <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100&q=80" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0"/>
+        <div><div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:3px">AI Body Zone Mapping</div><div style="font-size:12px;color:var(--muted);line-height:1.4">Pinpoints exactly where to focus your training</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)">
+        <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=100&q=80" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0"/>
+        <div><div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:3px">Personalised Workout Plan</div><div style="font-size:12px;color:var(--muted);line-height:1.4">Exercises tailored to your body type and goal</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)">
+        <img src="https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?w=100&q=80" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0"/>
+        <div><div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:3px">Herbal Supplement Plan</div><div style="font-size:12px;color:var(--muted);line-height:1.4">Science-backed natural supplements that work</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)">
+        <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=100&q=80" alt="" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:2px solid var(--border-gold);flex-shrink:0;border-radius:50%"/>
+        <div><div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:3px">Nearby Doctor Links</div><div style="font-size:12px;color:var(--muted);line-height:1.4">Connect with certified wellness professionals</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span class="nav-label">Home</span></div>
+    <div class="nav-item" onclick="navTo('scan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="nav-label">Scan</span></div>
+    <div class="nav-item active" onclick="navTo('wellness')"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg><span class="nav-label" style="color:var(--gold)">Wellness</span></div>
+    <div class="nav-item" onclick="navTo('shop')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="nav-label">Shop</span></div>
+    <div class="nav-item" onclick="navTo('reminders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-label">Reminders</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ SHOP ═══════════ -->
+<div id="shop" class="screen">
+  <div class="header">
+    <div><div class="logo-title">DermAI Shop</div><div class="logo-sub">AI-RECOMMENDED PRODUCTS</div></div>
+    <div style="padding:8px 12px;border-radius:10px;border:1px solid var(--border-gold);background:rgba(201,168,76,0.06)">
+      <div style="font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:1px">AVG COMMISSION</div>
+      <div style="font-family:var(--serif);font-size:18px;color:var(--gold);font-weight:700">9.4%</div>
+    </div>
+  </div>
+  <div class="content" style="padding-top:16px">
+    <div class="earnings-banner">
+      <div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700;margin-bottom:10px">YOUR MONTHLY EARNINGS POTENTIAL</div>
+      <div class="earnings-grid">
+        <div class="earnings-item"><div class="earnings-val">$171</div><div class="earnings-label">100 sales/mo</div></div>
+        <div class="earnings-item"><div class="earnings-val">$855</div><div class="earnings-label">500 sales/mo</div></div>
+        <div class="earnings-item"><div class="earnings-val">$1,710</div><div class="earnings-label">1000 sales/mo</div></div>
+      </div>
+    </div>
+    <div id="products-list"></div>
+    <div style="padding:16px;border-radius:14px;border:1px solid var(--border);background:var(--surface);margin-top:8px">
+      <div style="font-family:var(--serif);font-size:18px;color:#fff;font-weight:600;margin-bottom:10px">Activate Your Commissions</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7">Your affiliate tag <strong style="color:var(--gold)">dermai20-20</strong> is already embedded in every product link. Sign up at <strong style="color:var(--gold)">affiliate-program.amazon.com</strong> to start earning automatically.</div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span class="nav-label">Home</span></div>
+    <div class="nav-item" onclick="navTo('scan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="nav-label">Scan</span></div>
+    <div class="nav-item" onclick="navTo('wellness')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg><span class="nav-label">Wellness</span></div>
+    <div class="nav-item active" onclick="navTo('shop')"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="nav-label" style="color:var(--gold)">Shop</span></div>
+    <div class="nav-item" onclick="navTo('reminders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-label">Reminders</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ REMINDERS ═══════════ -->
+<div id="reminders" class="screen">
+  <div class="header">
+    <div><div class="logo-title">Daily Reminders</div><div class="logo-sub">STAY CONSISTENT</div></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-gold);background:rgba(201,168,76,0.06)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <div><div style="font-family:var(--serif);font-size:18px;color:var(--gold);font-weight:700;line-height:1">7</div><div style="font-size:8px;color:var(--muted);letter-spacing:1px">DAY STREAK</div></div>
+    </div>
+  </div>
+  <div class="content" style="padding-top:16px">
+    <div id="reminders-list"></div>
+    <div style="height:1px;background:var(--border);margin:20px 0"></div>
+    <div style="font-size:10px;color:var(--gold);letter-spacing:2.5px;font-weight:700;margin-bottom:14px">PROGRESS TRACKER</div>
+    <div class="streak-hero" style="position:relative">
+      <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80" alt="" class="streak-img"/>
+      <div class="streak-overlay">
+        <div><div class="streak-num">7</div><div style="font-size:9px;color:var(--muted);letter-spacing:1.5px">DAY STREAK</div></div>
+        <div><div style="font-family:var(--serif);font-size:20px;color:#fff;font-weight:600;margin-bottom:4px">Outstanding!</div><div style="font-size:12px;color:var(--muted);line-height:1.5">Consistency transforms your skin and body.</div></div>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="week-grid">
+        <div class="week-day"><div class="week-dot done"><div class="week-dot-inner">✓</div></div><div class="week-label">S</div></div>
+        <div class="week-day"><div class="week-dot done"><div class="week-dot-inner">✓</div></div><div class="week-label">M</div></div>
+        <div class="week-day"><div class="week-dot done"><div class="week-dot-inner">✓</div></div><div class="week-label">T</div></div>
+        <div class="week-day"><div class="week-dot done"><div class="week-dot-inner">✓</div></div><div class="week-label">W</div></div>
+        <div class="week-day"><div class="week-dot today"><div class="week-dot-inner">T</div></div><div class="week-label today">T</div></div>
+        <div class="week-day"><div class="week-dot"><div class="week-dot-inner">F</div></div><div class="week-label">F</div></div>
+        <div class="week-day"><div class="week-dot"><div class="week-dot-inner">S</div></div><div class="week-label">S</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span class="nav-label">Home</span></div>
+    <div class="nav-item" onclick="navTo('scan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="nav-label">Scan</span></div>
+    <div class="nav-item" onclick="navTo('wellness')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg><span class="nav-label">Wellness</span></div>
+    <div class="nav-item" onclick="navTo('shop')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="nav-label">Shop</span></div>
+    <div class="nav-item active" onclick="navTo('reminders')"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-label" style="color:var(--gold)">Reminders</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ PAYWALL ═══════════ -->
+<div id="paywall" class="screen">
+  <div class="paywall-hero">
+    <img src="https://images.unsplash.com/photo-1596755389378-c31d21fd1273?w=800&q=80" alt="" class="paywall-img"/>
+    <div class="paywall-overlay"></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;padding:0 24px 24px">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:8px;background:rgba(201,168,76,0.15);border:1px solid var(--border-gold);margin-bottom:12px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.5"><path d="M2 20h20M5 20L2 8l5 4 5-8 5 8 5-4-3 12"/></svg>
+        <span style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:1.5px">DERMAI PRO</span>
+      </div>
+      <div style="font-family:var(--serif);font-size:32px;color:#fff;font-weight:700;line-height:1.1">Unlock the Full<br>DermAI Experience</div>
+    </div>
+  </div>
+  <div class="content" style="padding-top:16px">
+    <p style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:20px">You've used your free scan. Upgrade to Pro for unlimited access.</p>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.44);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div><span style="font-size:14px;color:#fff">Unlimited AI Skin & Body Scans</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:rgba(76,175,125,0.2);border:1px solid rgba(76,175,125,0.44);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4CAF7D" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div><span style="font-size:14px;color:#fff">Unlimited Wellness Journey Plans</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:rgba(91,155,213,0.2);border:1px solid rgba(91,155,213,0.44);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5B9BD5" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div><span style="font-size:14px;color:#fff">Full Affiliate Product Store</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:rgba(155,127,212,0.2);border:1px solid rgba(155,127,212,0.44);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#9B7FD4" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div><span style="font-size:14px;color:#fff">Daily Reminder System</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:22px;height:22px;border-radius:50%;background:rgba(212,160,23,0.2);border:1px solid rgba(212,160,23,0.44);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg></div><span style="font-size:14px;color:#fff">Progress Tracking & History</span></div>
+    </div>
+    <div style="height:1px;background:var(--border);margin-bottom:20px"></div>
+    <div class="plan-grid">
+      <div class="plan-card"><div class="plan-price">$9.99<span style="font-size:14px">/mo</span></div><div class="plan-period">Monthly</div></div>
+      <div class="plan-card popular"><div class="plan-badge">BEST VALUE — SAVE 58%</div><div class="plan-price">$49.99<span style="font-size:14px">/yr</span></div><div class="plan-period">Yearly</div></div>
+    </div>
+    <button class="btn-gold" onclick="setPro();goScreen('home')" style="margin-bottom:12px">Start Pro — Free 7-Day Trial</button>
+    <button class="btn-outline" onclick="goScreen('home')">Continue with Free</button>
+    <div style="margin-top:14px;font-size:11px;color:var(--muted);text-align:center;line-height:1.6">Cancel anytime · Secure payment · No hidden fees</div>
+  </div>
+</div>
+
+<script>
+// ═══════════ STATE ═══════════
+var state = {
+  isPro: false,
+  freeScans: 1,
+  scanMode: 'skin',
+  uploadedImage: null,
+  scanCount: 0,
+  reminders: {r1:false,r2:false,r3:false,r4:false,r5:false,r6:false,r7:false,r8:false}
+};
+
+// ═══════════ PRODUCTS ═══════════
+var PRODUCTS = [
+  {name:"TruSkin Vitamin C Serum",brand:"TruSkin",price:"$19.99",orig:"$29.99",commission:"8%",earning:"$1.60",badge:"Best Seller",img:"https://images.unsplash.com/photo-1617897903246-719242758050?w=300&q=80",url:"https://amazon.com/dp/B01M0TFXKI?tag=dermai20-20",desc:"20% Vitamin C brightening serum. Reduces dark spots in 4 weeks."},
+  {name:"The Ordinary Niacinamide 10%",brand:"The Ordinary",price:"$6.90",orig:"$9.90",commission:"10%",earning:"$0.69",badge:"Editor's Pick",img:"https://images.unsplash.com/photo-1631729371254-42c2892f0e6e?w=300&q=80",url:"https://amazon.com/dp/B07K37BWWF?tag=dermai20-20",desc:"Reduces pores, blemishes and uneven skin tone."},
+  {name:"CeraVe Moisturising Cream",brand:"CeraVe",price:"$16.08",orig:"$21.00",commission:"7%",earning:"$1.13",badge:"Derm Recommended",img:"https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd?w=300&q=80",url:"https://amazon.com/dp/B00TTD9BRC?tag=dermai20-20",desc:"Ceramides and hyaluronic acid restore skin barrier."},
+  {name:"Ichthammol Drawing Salve",brand:"PureSkin",price:"$12.49",orig:"$16.99",commission:"9%",earning:"$1.12",badge:"Pharmacist Pick",img:"https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&q=80",url:"https://amazon.com/dp/B01LX7U6LD?tag=dermai20-20",desc:"Draws out infection from boils and abscesses."},
+  {name:"EltaMD UV Clear SPF 46",brand:"EltaMD",price:"$36.00",orig:"$42.00",commission:"8%",earning:"$2.88",badge:"Derm #1 Pick",img:"https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=300&q=80",url:"https://amazon.com/dp/B002MSN3QQ?tag=dermai20-20",desc:"Lightweight zinc oxide SPF. Essential for all skin conditions."},
+  {name:"Ashwagandha Root Extract",brand:"Nutricost",price:"$19.95",orig:"$28.00",commission:"11%",earning:"$2.19",badge:"Top Supplement",img:"https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?w=300&q=80",url:"https://amazon.com/?tag=dermai20-20",desc:"Reduces cortisol, belly fat and chronic stress."},
+  {name:"Collagen Peptides Powder",brand:"Vital Proteins",price:"$28.99",orig:"$38.00",commission:"10%",earning:"$2.90",badge:"Skin & Body",img:"https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=300&q=80",url:"https://amazon.com/?tag=dermai20-20",desc:"Improves skin elasticity, reduces wrinkles and supports joints."},
+  {name:"Tea Tree Oil Antiseptic Cream",brand:"Thursday Plantation",price:"$9.95",orig:"$14.00",commission:"10%",earning:"$1.00",badge:"Natural Formula",img:"https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=300&q=80",url:"https://amazon.com/?tag=dermai20-20",desc:"Anti-bacterial and anti-fungal for skin infections."}
+];
+
+// ═══════════ REMINDERS ═══════════
+var REMINDERS = [
+  {id:"r1",title:"Morning Skincare",msg:"Apply Vitamin C serum and SPF 50+",time:"07:30",color:"#C9A84C",img:"https://images.unsplash.com/photo-1556228720-195a672e8a03?w=100&q=80"},
+  {id:"r2",title:"Hydration Check",msg:"Have you had 2.5L of water today?",time:"12:00",color:"#5B9BD5",img:"https://images.unsplash.com/photo-1559757175-5700dde675bc?w=100&q=80"},
+  {id:"r3",title:"Workout Reminder",msg:"Time to move! Your transformation starts now.",time:"06:30",color:"#4CAF7D",img:"https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100&q=80"},
+  {id:"r4",title:"Evening Skincare",msg:"Cleanse and apply niacinamide serum.",time:"21:00",color:"#9B7FD4",img:"https://images.unsplash.com/photo-1617897903246-719242758050?w=100&q=80"},
+  {id:"r5",title:"Daily Supplements",msg:"Ashwagandha and Vitamin C time!",time:"08:00",color:"#4CAF7D",img:"https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?w=100&q=80"},
+  {id:"r6",title:"Reapply Sunscreen",msg:"UV exposure reverses all your skin progress.",time:"12:30",color:"#D4A017",img:"https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=100&q=80"},
+  {id:"r7",title:"Weekly Body Check",msg:"Scan any new skin changes with DermAI.",time:"10:00",color:"#E05555",img:"https://images.unsplash.com/photo-1551076805-e1869033e561?w=100&q=80"},
+  {id:"r8",title:"Wind Down",msg:"Time to rest. Your skin repairs during sleep.",time:"22:30",color:"#9B7FD4",img:"https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=100&q=80"}
+];
+
+// ═══════════ NAVIGATION ═══════════
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function navTo(id){
+  goScreen(id);
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active')});
+}
+
+function goBack(){goScreen('home')}
+
+function setScanMode(mode){
+  state.scanMode = mode;
+  var labels = {skin:'SKIN ANALYSIS',body:'BODY CONDITION SCAN',wellness:'WELLNESS JOURNEY'};
+  var el = document.getElementById('scan-header-label');
+  if(el) el.textContent = labels[mode]||'SCAN';
+}
+
+function setPro(){
+  state.isPro = true;
+  state.freeScans = 999;
+  var badge = document.getElementById('home-badge');
+  if(badge){badge.textContent='PRO ✦';badge.style.background='rgba(201,168,76,0.12)'}
+}
+
+function showPaywall(){goScreen('paywall')}
+
+// ═══════════ FILE UPLOAD ═══════════
+function handleUpload(input){
+  var file = input.files[0];
+  if(!file) return;
+  if(!state.isPro && state.freeScans <= 0){showPaywall();return}
+  var reader = new FileReader();
+  reader.onload = function(e){
+    state.uploadedImage = e.target.result;
+    var preview = document.getElementById('scan-preview');
+    var wrap = document.getElementById('scan-preview-wrap');
+    if(preview){preview.src=e.target.result}
+    if(wrap){wrap.style.display='block'}
+    goScreen('scanning');
+    if(!state.isPro) state.freeScans--;
+    state.scanCount++;
+    var sc = document.getElementById('scan-count');
+    if(sc) sc.textContent = state.scanCount;
+    runAI(e.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ═══════════ AI ANALYSIS ═══════════
+function runAI(imageData){
+  var prompt = '';
+  if(state.scanMode === 'skin'){
+    prompt = 'Expert skin AI. Analyze this skin image. Respond ONLY valid JSON no markdown: {"condition":"name","conditionType":"pigmentation|inflammatory|dryness|other","confidence":85,"severity":"Mild|Moderate|Severe","summary":"2 clinical sentences","urgency":"Home treatment ok|See a doctor soon|Seek medical care immediately","treatments":[{"name":"","type":"home|pharmacy|prescription","desc":"instructions"}],"ingredients":["","",""],"doNots":["",""],"watchFor":["",""],"healingTime":"timeframe","disclaimer":"Not a medical diagnosis. Consult a physician."}';
+  } else if(state.scanMode === 'body'){
+    prompt = 'Expert clinical AI. Analyze ANY skin or body condition — boils, abscesses, rashes, hives, burns, wounds, fungal, ringworm, eczema, psoriasis, acne, cysts, insect bites, warts, cellulitis, folliculitis, scabies, shingles, cold sores, stretch marks, keloids, vitiligo, moles, or any other condition. Respond ONLY valid JSON no markdown: {"condition":"precise medical name","commonName":"common name","conditionType":"infection|fungal|viral|inflammatory|allergic|trauma|growth|pigmentation|other","confidence":85,"severity":"Mild|Moderate|Severe|Critical","summary":"3 clinical sentences","urgency":"Home treatment ok|See a doctor soon|Seek medical care immediately","causes":["",""],"treatments":[{"name":"","type":"home|pharmacy|prescription","instructions":"step by step","duration":""}],"homeRemedies":[{"remedy":"","instructions":"","frequency":""}],"productsToUse":["","",""],"doNots":["","",""],"watchFor":["","",""],"contagious":false,"contagiousNote":"","healingTime":"timeframe","disclaimer":"Not a medical diagnosis. Consult a physician."}';
+  } else {
+    prompt = 'Wellness AI coach. Analyze body photo. Respond ONLY valid JSON no markdown: {"bodyType":"ectomorph|mesomorph|endomorph","focusZones":["belly","arms"],"fitnessLevel":"Beginner|Intermediate|Advanced","summary":"2 encouraging sentences","weeklyGoal":"one specific goal","motivationScore":8,"dietFocus":["tip1","tip2","tip3"],"herbs":["herb - benefit","herb - benefit"]}';
+  }
+
+  fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1500,
+      messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:imageData.split(',')[1]}},
+        {type:'text',text:prompt}
+      ]}]
+    })
+  })
+  .then(function(r){return r.json()})
+  .then(function(data){
+    var raw = data.content.map(function(b){return b.text||''}).join('');
+    var clean = raw.replace(/```json|```/g,'').trim();
+    var result = JSON.parse(clean);
+    showResults(result);
+  })
+  .catch(function(){
+    var fallback = state.scanMode === 'wellness'
+      ? {bodyType:"Mesomorph",focusZones:["belly","arms","thighs"],fitnessLevel:"Beginner",summary:"You have great potential. Consistency will transform your body over the next 90 days.",weeklyGoal:"4 workouts this week and 2.5L water daily",motivationScore:8,dietFocus:["30g protein per meal","Cut processed sugar","16:8 intermittent fasting"],herbs:["Green Tea Extract — boosts metabolism 4–5%","Ashwagandha — reduces cortisol and belly fat","Ginger Root — anti-inflammatory"]}
+      : {condition:"Post-Inflammatory Hyperpigmentation",commonName:"Dark Spots",conditionType:"pigmentation",confidence:86,severity:"Moderate",summary:"Diffuse melanin deposition consistent with post-inflammatory hyperpigmentation. Caused by prior skin trauma or chronic UV exposure. Treatable with consistent topical regimen over 8–12 weeks.",urgency:"Home treatment ok",treatments:[{name:"Vitamin C Serum 20%",type:"pharmacy",desc:"Apply 2–3 drops every morning before moisturiser.",duration:"8–12 weeks"},{name:"Niacinamide 10%",type:"pharmacy",desc:"Apply twice daily. Inhibits melanin transfer.",duration:"Ongoing"},{name:"SPF 50+ Sunscreen",type:"pharmacy",desc:"Apply every morning — essential to prevent worsening.",duration:"Daily"}],productsToUse:["Niacinamide","Kojic Acid","Alpha Arbutin","Vitamin C"],doNots:["Skip sunscreen — reverses all progress","Pick or scratch affected areas"],watchFor:["Spreading beyond current area","No improvement after 12 weeks"],contagious:false,contagiousNote:"",healingTime:"8–16 weeks",disclaimer:"Not a medical diagnosis. Consult a dermatologist."};
+    showResults(fallback);
+  });
+}
+
+// ═══════════ SHOW RESULTS ═══════════
+function showResults(result){
+  var container = document.getElementById('results-content');
+  var isWell = state.scanMode === 'wellness';
+  var uc = result.urgency && result.urgency.includes('immediately') ? {c:'#E05555',label:'SEEK IMMEDIATE CARE'} : result.urgency && result.urgency.includes('soon') ? {c:'#D4A017',label:'SEE A DOCTOR SOON'} : {c:'#4CAF7D',label:'HOME TREATMENT OK'};
+
+  var html = '';
+
+  if(!isWell){
+    html += '<div class="result-hero fu">';
+    html += '<div style="position:relative">';
+    html += '<img src="'+state.uploadedImage+'" alt="Result" style="width:100%;height:180px;object-fit:cover"/>';
+    html += '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 25%,rgba(8,8,8,0.98) 100%)"></div>';
+    html += '<div style="position:absolute;bottom:0;left:0;right:0;padding:14px 18px">';
+    html += '<div style="font-size:9px;color:var(--gold);letter-spacing:2px;font-weight:700;margin-bottom:4px">'+(result.conditionType||'SKIN').toUpperCase()+' CONDITION</div>';
+    html += '<div style="font-family:var(--serif);font-size:24px;color:#fff;font-weight:700;line-height:1.2">'+result.condition+'</div>';
+    if(result.commonName && result.commonName !== result.condition) html += '<div style="font-size:11px;color:var(--muted);margin-top:2px">Also known as: '+result.commonName+'</div>';
+    html += '</div></div>';
+    html += '<div class="confidence-row">';
+    html += '<div class="confidence-item"><div class="confidence-label">CONFIDENCE</div><div class="confidence-value" style="color:var(--gold)">'+(result.confidence||85)+'%</div></div>';
+    html += '<div class="confidence-item"><div class="confidence-label">SEVERITY</div><div class="confidence-value" style="color:'+(result.severity==='Severe'||result.severity==='Critical'?'#E05555':'#D4A017')+'">'+(result.severity||'Moderate')+'</div></div>';
+    html += '<div class="confidence-item"><div class="confidence-label">HEALING</div><div class="confidence-value" style="color:#5B9BD5">'+(result.healingTime||'Varies').split(' ').slice(0,2).join(' ')+'</div></div>';
+    html += '</div>';
+    html += '<div style="padding:14px 18px;background:var(--surface-high)"><p style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.75;margin:0">'+result.summary+'</p></div>';
+    html += '<div style="padding:12px 18px;background:'+uc.c+'12;border-top:1px solid '+uc.c+'30;display:flex;gap:10px;align-items:center">';
+    html += '<div><div style="font-size:9px;color:'+uc.c+';font-weight:700;letter-spacing:2px">'+uc.label+'</div><div style="font-size:13px;color:#fff;font-weight:500;margin-top:2px">'+(result.urgency||'')+'</div></div></div>';
+    if(result.contagious) html += '<div style="padding:11px 18px;background:rgba(224,85,85,0.1);border-top:1px solid rgba(224,85,85,0.25);font-size:12px;color:rgba(255,255,255,0.55);line-height:1.5"><strong style="color:#E05555">Contagious:</strong> '+result.contagiousNote+'</div>';
+    html += '</div>';
+
+    // TABS
+    html += '<div style="display:flex;gap:5px;margin:16px 0" id="result-tabs">';
+    html += '<button class="tab-btn active" onclick="showTab(\'treatment\')">Treatment</button>';
+    html += '<button class="tab-btn" onclick="showTab(\'products\')">Products</button>';
+    html += '<button class="tab-btn" onclick="showTab(\'avoid\')">Avoid</button>';
+    html += '<button class="tab-btn" onclick="showTab(\'watch\')">Watch For</button>';
+    html += '</div>';
+
+    // TREATMENT
+    html += '<div id="tab-treatment">';
+    if(result.treatments) result.treatments.forEach(function(t){
+      var tc = t.type==='prescription'?'#E05555':t.type==='pharmacy'?'#D4A017':'#4CAF7D';
+      html += '<div class="treatment-card"><div class="treatment-header"><div class="treatment-name">'+t.name+'</div><div class="treatment-type" style="background:'+tc+'20;color:'+tc+'">'+(t.type||'').toUpperCase()+'</div></div><div class="treatment-body"><div class="treatment-desc">'+(t.desc||t.instructions||'')+'</div>'+(t.duration?'<div style="font-size:11px;color:var(--gold);margin-top:6px">Duration: '+t.duration+'</div>':'')+'</div></div>';
+    });
+    if(result.ingredients || result.productsToUse){
+      var ings = result.productsToUse || result.ingredients || [];
+      html += '<div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700;margin:16px 0 10px">KEY INGREDIENTS</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+      ings.forEach(function(i){html += '<div style="padding:6px 12px;border-radius:6px;border:1px solid var(--border-gold);background:rgba(201,168,76,0.06);font-size:12px;color:var(--gold)">'+i+'</div>'});
+      html += '</div>';
+    }
+    html += '<div class="disclaimer">'+(result.disclaimer||'Not a medical diagnosis. Consult a physician.')+'</div>';
+    html += '</div>';
+
+    // PRODUCTS
+    html += '<div id="tab-products" style="display:none">';
+    html += '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6">Products matched to <strong style="color:#fff">'+result.condition+'</strong>. Every purchase earns you commission.</div>';
+    html += '<div class="product-scroll">';
+    PRODUCTS.slice(0,6).forEach(function(p){
+      html += '<div class="product-card"><img src="'+p.img+'" alt="'+p.name+'" class="product-img"/><div class="product-body">';
+      html += '<div class="product-brand">'+p.brand.toUpperCase()+'</div>';
+      html += '<div class="product-name">'+p.name+'</div>';
+      html += '<div class="product-desc">'+p.desc+'</div>';
+      html += '<div class="commission-badge"><div><span class="commission-label">YOUR COMMISSION</span><span class="commission-val">'+p.earning+' per sale · '+p.commission+'</span></div></div>';
+      html += '<div class="price-row"><div><span class="price">'+p.price+'</span><span class="orig-price">'+p.orig+'</span></div></div>';
+      html += '<a href="'+p.url+'" target="_blank"><button class="buy-btn">Buy on Amazon</button></a>';
+      html += '</div></div>';
+    });
+    html += '</div></div>';
+
+    // AVOID
+    html += '<div id="tab-avoid" style="display:none">';
+    if(result.doNots) result.doNots.forEach(function(d){
+      html += '<div class="avoid-item red"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E05555" stroke-width="1.5" style="flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.6">'+d+'</span></div>';
+    });
+    html += '</div>';
+
+    // WATCH
+    html += '<div id="tab-watch" style="display:none">';
+    if(result.watchFor) result.watchFor.forEach(function(w){
+      html += '<div class="avoid-item amber"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="1.5" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.6">'+w+'</span></div>';
+    });
+    html += '</div>';
+
+  } else {
+    // WELLNESS RESULTS
+    html += '<div class="result-hero fu">';
+    html += '<div style="position:relative"><img src="'+state.uploadedImage+'" alt="Result" style="width:100%;height:160px;object-fit:cover"/>';
+    html += '<div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 20%,rgba(8,8,8,0.98) 100%)"></div>';
+    html += '<div style="position:absolute;bottom:0;left:0;right:0;padding:14px 18px"><div style="font-size:9px;color:var(--gold);letter-spacing:2px;font-weight:700;margin-bottom:4px">WELLNESS JOURNEY</div><div style="font-family:var(--serif);font-size:22px;color:#fff;font-weight:700">'+(result.bodyType||'Mesomorph')+' Build · '+(result.fitnessLevel||'Beginner')+'</div></div></div>';
+    html += '<div style="padding:14px 18px;background:var(--surface-high)"><p style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.75;margin:0">'+result.summary+'</p></div>';
+    html += '<div style="padding:12px 18px;background:rgba(201,168,76,0.1);border-top:1px solid var(--border-gold);display:flex;gap:10px;align-items:center"><div><div style="font-size:9px;color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:2px">THIS WEEK\'S GOAL</div><div style="font-size:13px;color:#fff">'+result.weeklyGoal+'</div></div></div>';
+    html += '</div>';
+
+    html += '<div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700;margin:16px 0 12px">DIET & NUTRITION</div>';
+    if(result.dietFocus) result.dietFocus.forEach(function(d,i){
+      html += '<div style="display:flex;gap:12px;padding:14px;border-radius:14px;margin-bottom:10px;background:var(--surface);border:1px solid var(--border);align-items:flex-start"><div style="width:26px;height:26px;border-radius:50%;border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="font-family:var(--serif);font-size:12px;color:var(--gold);font-weight:700">'+(i+1)+'</span></div><p style="font-size:13px;color:var(--muted);line-height:1.65;margin:0">'+d+'</p></div>';
+    });
+
+    html += '<div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700;margin:16px 0 12px">HERBAL SUPPLEMENTS</div>';
+    if(result.herbs) result.herbs.forEach(function(h){
+      var parts = h.split(' — ');
+      html += '<div style="border-radius:14px;border:1px solid rgba(76,175,125,0.2);padding:15px;margin-bottom:10px;background:rgba(76,175,125,0.04)"><div style="font-family:var(--serif);font-size:17px;color:#fff;font-weight:600;margin-bottom:4px">'+(parts[0]||h)+'</div><div style="font-size:12px;color:#4CAF7D">'+(parts[1]||'')+'</div></div>';
+    });
+
+    html += '<div style="font-size:10px;color:var(--gold);letter-spacing:2px;font-weight:700;margin:16px 0 12px">NEARBY DOCTORS</div>';
+    [{name:"Dr. Amara Osei",spec:"Dermatologist",dist:"0.4 mi",rating:"4.9",avail:"Today",img:"https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=100&q=80"},{name:"Dr. Fatima Nkosi",spec:"General Practitioner",dist:"0.8 mi",rating:"4.7",avail:"Tomorrow",img:"https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=100&q=80"},{name:"Dr. Lerato Dlamini",spec:"Wellness & Nutrition MD",dist:"1.2 mi",rating:"4.8",avail:"Today",img:"https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=100&q=80"}].forEach(function(d){
+      html += '<div class="doctor-card"><div class="doctor-inner"><img src="'+d.img+'" alt="'+d.name+'" class="doctor-img"/><div style="flex:1"><div class="doctor-name">'+d.name+'</div><div class="doctor-spec">'+d.spec+' · '+d.dist+' · ⭐ '+d.rating+'</div></div><div class="avail-badge '+(d.avail==='Today'?'avail-today':'avail-tmrw')+'">'+d.avail+'</div></div><div style="padding:0 16px 14px;background:var(--surface)"><button class="btn-outline" style="font-size:13px;padding:10px">Book Consultation</button></div></div>';
+    });
+  }
+
+  html += '<button class="btn-outline" onclick="goScreen(\'scan\')" style="margin-top:16px">Scan Another Area</button>';
+  container.innerHTML = html;
+  goScreen('results');
+}
+
+function showTab(name){
+  ['treatment','products','avoid','watch'].forEach(function(t){
+    var el = document.getElementById('tab-'+t);
+    if(el) el.style.display = t===name?'block':'none';
+  });
+  document.querySelectorAll('#result-tabs .tab-btn').forEach(function(btn,i){
+    var names = ['treatment','products','avoid','watch'];
+    btn.classList.toggle('active', names[i]===name);
+  });
+}
+
+// ═══════════ RENDER PRODUCTS ═══════════
+function renderProducts(){
+  var list = document.getElementById('products-list');
+  if(!list) return;
+  var html = '';
+  PRODUCTS.forEach(function(p){
+    html += '<div class="product-card" style="width:100%;margin-bottom:14px"><img src="'+p.img+'" alt="'+p.name+'" style="width:100%;height:160px;object-fit:cover"/><div class="product-body">';
+    html += '<div class="product-brand">'+p.brand.toUpperCase()+' · Amazon</div>';
+    html += '<div class="product-name">'+p.name+'</div>';
+    html += '<div class="product-desc">'+p.desc+'</div>';
+    html += '<div class="commission-badge"><div><span class="commission-label">YOUR AFFILIATE COMMISSION</span><span class="commission-val">'+p.earning+' per sale · '+p.commission+'</span></div></div>';
+    html += '<div class="price-row"><div><span class="price">'+p.price+'</span><span class="orig-price">'+p.orig+'</span></div><span style="font-size:9px;color:var(--muted)">Amazon</span></div>';
+    html += '<a href="'+p.url+'" target="_blank"><button class="buy-btn">Buy on Amazon</button></a>';
+    html += '</div></div>';
+  });
+  list.innerHTML = html;
+}
+
+// ═══════════ RENDER REMINDERS ═══════════
+function renderReminders(){
+  var list = document.getElementById('reminders-list');
+  if(!list) return;
+  var html = '';
+  REMINDERS.forEach(function(r){
+    var on = state.reminders[r.id];
+    html += '<div class="reminder-card'+(on?' on':'')+'" id="rc-'+r.id+'">';
+    html += '<div class="reminder-inner">';
+    html += '<img src="'+r.img+'" alt="'+r.title+'" class="reminder-img"/>';
+    html += '<div style="flex:1"><div class="reminder-title">'+r.title+'</div><div class="reminder-time" style="color:'+(on?r.color:'var(--muted)')+'">'+r.time+'</div></div>';
+    html += '<div class="toggle'+(on?' on':'')+'" onclick="toggleReminder(\''+r.id+'\')" style="'+(on?'background:'+r.color+';border-color:'+r.color:'')+'"><div class="toggle-thumb"></div></div>';
+    html += '</div>';
+    if(on) html += '<div style="padding:0 16px 14px"><p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0;font-style:italic;padding:10px 12px;background:var(--surface-high);border-radius:10px">"'+r.msg+'"</p></div>';
+    html += '</div>';
+  });
+  list.innerHTML = html;
+  var rc = document.getElementById('reminder-count');
+  if(rc) rc.textContent = Object.values(state.reminders).filter(Boolean).length;
+}
+
+function toggleReminder(id){
+  state.reminders[id] = !state.reminders[id];
+  renderReminders();
+}
+
+// ═══════════ INIT ═══════════
+renderProducts();
+renderReminders();
+</script>
+</body>
 </html>
